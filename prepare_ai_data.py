@@ -28,43 +28,44 @@ FEATURES = [
 LABEL_COL_CANDIDATES = ['Label', ' Label', 'label']
 
 # ─── LABEL MAPPING ────────────────────────────────────────────────────────────
-# Covers both UTF-8 and Windows-1252 encoded dash variants
 LABEL_MAP = {
     # Benign
-    'BENIGN':                               0,
-    'Benign':                               0,
+    'BENIGN':                                   0,
+    'Benign':                                   0,
     # DDoS
-    'DDoS':                                 1,
+    'DDoS':                                     1,
     # Brute Force
-    'FTP-BruteForce':                       2,
-    'SSH-Bruteforce':                       2,
-    'FTP-Patator':                          2,
-    'SSH-Patator':                          2,
+    'FTP-BruteForce':                           2,
+    'SSH-Bruteforce':                           2,
+    'FTP-Patator':                              2,
+    'SSH-Patator':                              2,
     # DoS
-    'DoS slowloris':                        3,
-    'DoS Slowhttptest':                     3,
-    'DoS Hulk':                             3,
-    'DoS GoldenEye':                        3,
-    'Heartbleed':                           3,
+    'DoS slowloris':                            3,
+    'DoS Slowhttptest':                         3,
+    'DoS Hulk':                                 3,
+    'DoS GoldenEye':                            3,
+    'Heartbleed':                               3,
     # Port Scan
-    'PortScan':                             4,
+    'PortScan':                                 4,
     # Bot
-    'Bot':                                  5,
-    # Web Attack — all encoding variants of the dash character
-    'Web Attack \x96 Brute Force':          6,
-    'Web Attack \x96 XSS':                  6,
-    'Web Attack \x96 Sql Injection':        6,
-    'Web Attack \u2013 Brute Force':        6,
-    'Web Attack \u2013 XSS':               6,
-    'Web Attack \u2013 Sql Injection':      6,
-    'Web Attack – Brute Force':            6,
-    'Web Attack – XSS':                    6,
-    'Web Attack – Sql Injection':          6,
-    'Web Attack - Brute Force':             6,
-    'Web Attack - XSS':                     6,
-    'Web Attack - Sql Injection':           6,
+    'Bot':                                      5,
+    # Web Attack — \ufffd is the Unicode replacement character Python
+    # stores when reading the corrupted Windows-1252 dash as UTF-8
+    'Web Attack \ufffd Brute Force':            6,
+    'Web Attack \ufffd XSS':                    6,
+    'Web Attack \ufffd Sql Injection':          6,
+    # Other dash variants as fallback
+    'Web Attack \x96 Brute Force':             6,
+    'Web Attack \x96 XSS':                     6,
+    'Web Attack \x96 Sql Injection':           6,
+    'Web Attack \u2013 Brute Force':           6,
+    'Web Attack \u2013 XSS':                   6,
+    'Web Attack \u2013 Sql Injection':         6,
+    'Web Attack - Brute Force':                6,
+    'Web Attack - XSS':                        6,
+    'Web Attack - Sql Injection':              6,
     # Infiltration
-    'Infiltration':                         7,
+    'Infiltration':                             7,
 }
 
 CLASS_NAMES = {
@@ -78,7 +79,6 @@ CLASS_NAMES = {
     7: 'INFILTRATION',
 }
 
-# Try these encodings in order for each file
 ENCODINGS = ['utf-8', 'windows-1252', 'latin-1', 'iso-8859-1']
 
 
@@ -92,23 +92,15 @@ def find_label_col(df):
     return None
 
 
-def normalize_label(label):
-    """
-    Strips whitespace and normalizes any dash-like character to \x96
-    so the label map always matches regardless of encoding.
-    """
-    label = str(label).strip()
-    # Normalize all dash variants to the Windows-1252 \x96 character
-    for dash in ['\u2013', '\u2014', '\u2012', ' - ', '-']:
-        label = label.replace(dash, ' \x96 ')
-    return label
-
-
 def load_and_clean(filepath):
     print(f"[*] Loading: {filepath}")
-    df = None
 
-    # Try each encoding until one works
+    # Skip known incompatible files
+    if '02-14-2018' in filepath:
+        print(f"[!] Skipping {filepath} — incompatible column format.")
+        return None
+
+    df = None
     for enc in ENCODINGS:
         try:
             df = pd.read_csv(filepath, low_memory=False, encoding=enc)
@@ -118,16 +110,14 @@ def load_and_clean(filepath):
             continue
 
     if df is None:
-        print(f"[!] Could not read {filepath} with any encoding. Skipping.")
+        print(f"[!] Could not read {filepath}. Skipping.")
         return None
 
-    # Find label column
     label_col = find_label_col(df)
     if not label_col:
-        print(f"[!] No label column found in {filepath}, skipping.")
+        print(f"[!] No label column found in {filepath}. Skipping.")
         return None
 
-    # Check features exist
     missing = [f for f in FEATURES if f not in df.columns]
     if missing:
         print(f"[!] Missing features in {filepath}: {missing}")
@@ -136,13 +126,20 @@ def load_and_clean(filepath):
     df = df[FEATURES + [label_col]].copy()
     df.rename(columns={label_col: 'Label'}, inplace=True)
 
-    # Normalize and map labels
-    df['Label'] = df['Label'].astype(str).apply(normalize_label)
+    # Strip whitespace only — no normalization that could corrupt the character
+    df['Label'] = df['Label'].astype(str).str.strip()
+
+    # Debug: show unique labels and whether they map
+    unique_labels = df['Label'].unique()
+    unmapped_labels = [l for l in unique_labels if l not in LABEL_MAP]
+    if unmapped_labels:
+        print(f"    Unmapped labels: {[repr(l) for l in unmapped_labels]}")
+
     df['Label'] = df['Label'].map(LABEL_MAP)
 
-    unmapped = df['Label'].isna().sum()
-    if unmapped > 0:
-        print(f"[!] Dropping {unmapped} unmapped label rows in {filepath}")
+    dropped = df['Label'].isna().sum()
+    if dropped > 0:
+        print(f"[!] Dropping {dropped} unmapped rows in {filepath}")
     df.dropna(subset=['Label'], inplace=True)
     df['Label'] = df['Label'].astype(int)
 
@@ -151,9 +148,8 @@ def load_and_clean(filepath):
     df.replace([np.inf, -np.inf], np.nan, inplace=True)
     df.dropna(inplace=True)
 
-    dist = dict(df['Label'].value_counts().sort_index())
-    named = {CLASS_NAMES[k]: v for k, v in dist.items()}
-    print(f"[+] {len(df)} clean rows | {named}")
+    dist = {CLASS_NAMES[k]: v for k, v in dict(df['Label'].value_counts().sort_index()).items()}
+    print(f"[+] {len(df)} clean rows | {dist}")
     return df
 
 
@@ -165,11 +161,8 @@ def main():
 
     print(f"[*] Found {len(files)} files. Processing...\n")
 
-    frames = []
-    for f in files:
-        cleaned = load_and_clean(f)
-        if cleaned is not None:
-            frames.append(cleaned)
+    frames = [load_and_clean(f) for f in files]
+    frames = [f for f in frames if f is not None]
 
     if not frames:
         print("[!] No valid data loaded.")
@@ -178,15 +171,14 @@ def main():
     combined = pd.concat(frames, ignore_index=True)
     print(f"\n[+] Combined dataset: {len(combined)} rows")
 
-    dist = dict(combined['Label'].value_counts().sort_index())
-    named = {CLASS_NAMES[k]: v for k, v in dist.items()}
-    print(f"[+] Class distribution:\n{named}")
+    dist = {CLASS_NAMES[k]: v for k, v in dict(combined['Label'].value_counts().sort_index()).items()}
+    print(f"[+] Class distribution:\n{dist}")
 
-    # Oversample minority classes (BOT, INFILTRATION, WEB_ATTACK) to improve recall
+    # Oversample minority classes
     print("\n[*] Balancing minority classes...")
     frames_balanced = []
     majority_count = combined['Label'].value_counts().max()
-    for label in combined['Label'].unique():
+    for label in sorted(combined['Label'].unique()):
         subset = combined[combined['Label'] == label]
         if len(subset) < 50000:
             subset = subset.sample(n=min(50000, majority_count), replace=True, random_state=42)
