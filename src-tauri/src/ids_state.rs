@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use tauri::State;
 
 pub struct IdsState {
+    pub booster_cache: std::sync::Mutex<Option<std::sync::Arc<crate::ids_lgbm::NativeLgbmBooster>>>,
     pub contract: Mutex<Option<IdsContract>>,
     pub last_error: Mutex<Option<String>>,
 }
@@ -13,6 +14,7 @@ pub struct IdsState {
 impl Default for IdsState {
     fn default() -> Self {
         Self {
+            booster_cache: std::sync::Mutex::new(None),
             contract: Mutex::new(None),
             last_error: Mutex::new(None),
         }
@@ -109,8 +111,32 @@ pub fn score_flow(
 
     let (aligned, non_finite_imputed) = contract.align_features(&req.features);
     let class_count = contract.labels.len().max(1);
-    let fixture_name = req.fixture.as_deref().unwrap_or("benign");
-    let probs = fixture_probs(class_count, fixture_name);
+    let requested = req.fixture.as_deref().unwrap_or("native");
+
+    let (probs, mode) = if requested == "benign"
+        || requested == "bot_high"
+        || requested == "bot_review"
+        || requested == "bot_fallback"
+    {
+        (fixture_probs(class_count, requested), "fixture".to_string())
+    } else {
+        let booster = {
+            let mut cache = state
+                .booster_cache
+                .lock()
+                .map_err(|_| "booster_cache lock poisoned".to_string())?;
+            if let Some(existing) = cache.as_ref() {
+                existing.clone()
+            } else {
+                let loaded = crate::ids_lgbm::NativeLgbmBooster::load_from_file(&contract.model_path)?;
+                let arc = std::sync::Arc::new(loaded);
+                *cache = Some(arc.clone());
+                arc
+            }
+        };
+        let probs = booster.predict_proba(&aligned.iter().map(|&v| v as f64).collect::<Vec<f64>>())?;
+        (probs, "native_lgbm".to_string())
+    };
 
     let decision = contract
         .decide(&probs)
@@ -127,13 +153,13 @@ pub fn score_flow(
 
     Ok(ScoreFlowResponse {
         flow_id: req.flow_id.unwrap_or_else(|| "flow-fixture-1".to_string()),
-        mode: "fixture".to_string(),
+        mode,
         aligned_feature_count: aligned.len(),
         non_finite_imputed,
         predicted_label: decision.label,
         bot_probability: probs.get(bot_idx).copied().unwrap_or(0.0),
         bot_threshold,
         needs_triage_review: decision.needs_triage_review,
-        probabilities: probs,
+        probabilities: probs.to_vec(),
     })
 }

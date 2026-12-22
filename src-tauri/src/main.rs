@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod ids_lgbm;
 
 mod ids_contract;
 mod ids_state;
