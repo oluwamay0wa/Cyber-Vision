@@ -185,3 +185,27 @@ loadConfig();(async function initIdsStatus() {
     console.error("get_ids_status failed:", err);
   }
 })();
+
+async function runFixtureTriage(fixture) {
+  const invoke = window.__TAURI__?.core?.invoke;
+  const out = document.getElementById("ids-triage-output");
+  if (!invoke || !out) return;
+
+  const res = await invoke("score_flow", {
+    req: {
+      flow_id: `demo-${fixture}`,
+      fixture,
+      features: { "Flow Duration": 1200, "BadKey": Number.NaN }
+    }
+  });
+
+  const badge = res.needs_triage_review ? "REVIEW REQUIRED" : "AUTO-TRIAGED";
+  out.textContent =
+    `[${badge}] ${res.flow_id} -> ${res.predicted_label} ` +
+    `(P(Bot)=${res.bot_probability.toFixed(2)} vs ${res.bot_threshold.toFixed(2)}, ` +
+    `aligned=${res.aligned_feature_count}, imputed=${res.non_finite_imputed})`;
+}
+
+document.querySelectorAll("#ids-triage-card [data-fixture]").forEach((btn) => {
+  btn.addEventListener("click", () => runFixtureTriage(btn.dataset.fixture));
+});

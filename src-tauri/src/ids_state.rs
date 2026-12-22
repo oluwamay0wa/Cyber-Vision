@@ -1,5 +1,7 @@
-﻿use crate::ids_contract::IdsContract;
+use std::collections::HashMap;
+use crate::ids_contract::IdsContract;
 use serde::Serialize;
+use serde::Deserialize;
 use std::sync::Mutex;
 use tauri::State;
 
@@ -53,4 +55,85 @@ pub fn get_ids_status(state: State<'_, IdsState>) -> IdsStatusDto {
             error: err_guard.clone(),
         },
     }
+}
+#[derive(Deserialize)]
+pub struct ScoreFlowRequest {
+    pub flow_id: Option<String>,
+    pub fixture: Option<String>,
+    pub features: HashMap<String, f64>,
+}
+
+#[derive(Serialize)]
+pub struct ScoreFlowResponse {
+    pub flow_id: String,
+    pub mode: String,
+    pub aligned_feature_count: usize,
+    pub non_finite_imputed: usize,
+    pub predicted_label: String,
+    pub bot_probability: f64,
+    pub bot_threshold: f64,
+    pub needs_triage_review: bool,
+    pub probabilities: Vec<f64>,
+}
+
+fn fixture_probs(class_count: usize, fixture: &str) -> Vec<f64> {
+    let mut probs = vec![0.01_f64; class_count];
+    match fixture {
+        "bot_high" => {
+            probs[0] = 0.10;
+            if class_count > 5 { probs[5] = 0.82; }
+        }
+        "bot_review" => {
+            probs[0] = 0.45;
+            if class_count > 5 { probs[5] = 0.42; }
+        }
+        "bot_fallback" => {
+            probs[0] = 0.15;
+            if class_count > 5 { probs[5] = 0.21; }
+            if class_count > 2 { probs[2] = 0.54; }
+        }
+        _ => {
+            probs[0] = 0.90;
+        }
+    }
+    probs
+}
+
+#[tauri::command]
+pub fn score_flow(
+    state: tauri::State<'_, IdsState>,
+    req: ScoreFlowRequest,
+) -> Result<ScoreFlowResponse, String> {
+    let guard = state.contract.lock().map_err(|_| "IdsState lock poisoned".to_string())?;
+    let contract = guard.as_ref().ok_or_else(|| "IDS contract not loaded".to_string())?;
+
+    let (aligned, non_finite_imputed) = contract.align_features(&req.features);
+    let class_count = contract.labels.len().max(1);
+    let fixture_name = req.fixture.as_deref().unwrap_or("benign");
+    let probs = fixture_probs(class_count, fixture_name);
+
+    let decision = contract
+        .decide(&probs)
+        .map_err(|e| format!("decide failed: {e}"))?;
+
+    let bot_idx = contract
+        .labels
+        .iter()
+        .enumerate()
+        .find_map(|(i, v)| if v.eq_ignore_ascii_case("Bot") { Some(i) } else { None })
+        .unwrap_or(5);
+
+    let bot_threshold = contract.policy.class_thresholds.get("Bot").copied().unwrap_or(0.28);
+
+    Ok(ScoreFlowResponse {
+        flow_id: req.flow_id.unwrap_or_else(|| "flow-fixture-1".to_string()),
+        mode: "fixture".to_string(),
+        aligned_feature_count: aligned.len(),
+        non_finite_imputed,
+        predicted_label: decision.label,
+        bot_probability: probs.get(bot_idx).copied().unwrap_or(0.0),
+        bot_threshold,
+        needs_triage_review: decision.needs_triage_review,
+        probabilities: probs,
+    })
 }

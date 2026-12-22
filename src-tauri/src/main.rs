@@ -1,4 +1,4 @@
-﻿#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ids_contract;
 mod ids_state;
@@ -341,6 +341,6 @@ fn main() {
         let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from("."));
         app.manage(DbState { conn: Arc::new(Mutex::new(conn)), project_root });
         Ok(())
-    }).invoke_handler(tauri::generate_handler![run_scan_and_triage, list_audits, export_audit, load_config, save_config, ids_state::get_ids_status]).run(tauri::generate_context!()).expect("Tauri runtime error");
+    }).invoke_handler(tauri::generate_handler![run_scan_and_triage, list_audits, export_audit, load_config, save_config, ids_state::get_ids_status, ids_state::score_flow]).run(tauri::generate_context!()).expect("Tauri runtime error");
 }
 

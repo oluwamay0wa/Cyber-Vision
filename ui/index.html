@@ -182,5 +182,15 @@
   </main>
 
   <script src="app.js"></script>
+<section id="ids-triage-card">
+  <div id="ids-status">Checking IDS contract...</div>
+  <div class="triage-actions">
+    <button data-fixture="benign">Test Benign</button>
+    <button data-fixture="bot_review">Test Bot (Review)</button>
+    <button data-fixture="bot_high">Test Bot (High)</button>
+    <button data-fixture="bot_fallback">Test Bot (Fallback)</button>
+  </div>
+  <pre id="ids-triage-output"></pre>
+</section>
 </body>
 </html>
