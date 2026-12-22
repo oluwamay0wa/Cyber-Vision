@@ -15,8 +15,6 @@ struct TreeNode {
 
 #[derive(Debug, Clone)]
 struct Tree {
-    #[allow(dead_code)]
-    num_leaves: usize,
     shrinkage: f64,
     nodes: Vec<TreeNode>,
     leaf_values: Vec<f64>,
@@ -25,7 +23,6 @@ struct Tree {
 #[derive(Debug, Clone)]
 pub struct NativeLgbmBooster {
     pub num_class: usize,
-    #[allow(dead_code)]
     pub num_features: usize,
     trees: Vec<Tree>,
 }
@@ -73,10 +70,8 @@ impl NativeLgbmBooster {
             }
 
             if let Some(tb) = current_tree.as_mut() {
-                if let Some(rest) = s.strip_prefix("num_leaves=") {
-                    tb.num_leaves = rest.trim().parse().unwrap_or(0);
-                } else if let Some(rest) = s.strip_prefix("shrinkage=") {
-                    tb.shrinkage = rest.trim().parse().unwrap_or(1.0);
+                if let Some(rest) = s.strip_prefix("shrinkage=") {
+                    tb.shrinkage = rest.trim().parse::<f64>().unwrap_or(1.0);
                 } else if let Some(rest) = s.strip_prefix("split_feature=") {
                     tb.split_feature = parse_space_usize(rest);
                 } else if let Some(rest) = s.strip_prefix("threshold=") {
@@ -114,6 +109,7 @@ impl NativeLgbmBooster {
     }
 
     pub fn predict_proba(&self, features: &[f64]) -> Result<Vec<f64>, String> {
+        let _expected = self.num_features;
         if self.num_class <= 1 {
             let mut raw = 0.0_f64;
             for t in &self.trees {
@@ -142,8 +138,6 @@ impl NativeLgbmBooster {
 
 #[derive(Default)]
 struct TreeBuilder {
-    #[allow(dead_code)]
-    num_leaves: usize,
     shrinkage: f64,
     split_feature: Vec<usize>,
     threshold: Vec<f64>,
@@ -156,13 +150,12 @@ struct TreeBuilder {
 
 impl TreeBuilder {
     fn build(self) -> Result<Tree, String> {
-        let num_leaves = self.num_leaves.max(1);
         let shrinkage = if self.shrinkage == 0.0 { 1.0 } else { self.shrinkage };
 
         if self.left_child.is_empty() {
             let leaf_val = self.leaf_value.first().copied().unwrap_or(0.0);
             return Ok(Tree {
-                num_leaves,
+                
                 shrinkage,
                 leaf_values: vec![leaf_val],
                     nodes: vec![TreeNode {
@@ -207,7 +200,7 @@ impl TreeBuilder {
             });
         }
 
-        Ok(Tree { num_leaves, shrinkage, nodes, leaf_values: self.leaf_value })
+        Ok(Tree { shrinkage, nodes, leaf_values: self.leaf_value })
     }
 }
 

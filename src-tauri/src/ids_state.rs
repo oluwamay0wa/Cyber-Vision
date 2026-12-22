@@ -126,7 +126,7 @@ pub fn score_flow(
                 .lock()
                 .map_err(|_| "booster_cache lock poisoned".to_string())?;
             if let Some(existing) = cache.as_ref() {
-                existing.clone()
+                std::sync::Arc::clone(existing)
             } else {
                 let loaded = crate::ids_lgbm::NativeLgbmBooster::load_from_file(&contract.model_path)?;
                 let arc = std::sync::Arc::new(loaded);
@@ -162,4 +162,77 @@ pub fn score_flow(
         needs_triage_review: decision.needs_triage_review,
         probabilities: probs.to_vec(),
     })
+}
+#[derive(serde::Deserialize)]
+pub struct ExplainFlowRequest {
+    pub flow_id: String,
+    pub predicted_label: String,
+    pub bot_probability: f64,
+    pub needs_triage_review: bool,
+    pub target_hint: Option<String>,
+}
+
+#[derive(serde::Serialize)]
+pub struct ExplainFlowResponse {
+    pub flow_id: String,
+    pub provider: String,
+    pub summary: String,
+    pub pentest_check: String,
+}
+
+#[tauri::command]
+pub async fn explain_flow(req: ExplainFlowRequest) -> Result<ExplainFlowResponse, String> {
+    let api_key = std::env::var("CYBER_VISION_LLM_KEY").unwrap_or_default();
+    if api_key.trim().is_empty() {
+        let action = if req.needs_triage_review {
+            "Hold auto-block; capture pcaps and verify host/port context before active probing."
+        } else {
+            "Correlate source IP against firewall/auth logs and run a non-intrusive banner check."
+        };
+        return Ok(ExplainFlowResponse {
+            flow_id: req.flow_id,
+            provider: "local_rule".to_string(),
+            summary: format!(
+                "Local IDS flagged {} (P(Bot)={:.2}). Set CYBER_VISION_LLM_KEY for external purple-team analysis.",
+                req.predicted_label, req.bot_probability
+            ),
+            pentest_check: action.to_string(),
+        });
+    }
+
+    Ok(ExplainFlowResponse {
+        flow_id: req.flow_id,
+        provider: "external_pending".to_string(),
+        summary: format!("Queued {} for external explanation.", req.predicted_label),
+        pentest_check: req.target_hint.unwrap_or_else(|| "Passive verification only.".to_string()),
+    })
+}
+#[derive(serde::Deserialize)]
+pub struct ScoreCsvFlowRequest {
+    pub flow_id: Option<String>,
+    pub headers: Vec<String>,
+    pub row: Vec<String>,
+    pub fixture: Option<String>,
+}
+
+#[tauri::command]
+pub async fn score_csv_flow(
+    state: tauri::State<'_, IdsState>,
+    req: ScoreCsvFlowRequest,
+) -> Result<ScoreFlowResponse, String> {
+    let mut features = std::collections::HashMap::new();
+    for (k, v) in req.headers.iter().zip(req.row.iter()) {
+        if let Ok(num) = v.trim().parse::<f64>() {
+            features.insert(k.trim().to_string(), num);
+        } else {
+            features.insert(k.trim().to_string(), f64::NAN);
+        }
+    }
+
+    let flow_req = ScoreFlowRequest {
+        flow_id: Some(req.flow_id.unwrap_or_else(|| "csv-row".to_string())),
+        features,
+        fixture: req.fixture,
+    };
+    score_flow(state, flow_req)
 }
