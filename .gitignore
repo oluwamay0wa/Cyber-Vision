@@ -22,3 +22,5 @@ config.json
 .idea/models/*.txt
 src-tauri/target/
 **/target/
+
+.idea/
