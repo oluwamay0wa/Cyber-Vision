@@ -258,3 +258,31 @@ fn parse_space_f64(s: &str) -> Vec<f64> {
 fn parse_space_bool(s: &str) -> Vec<bool> {
     s.split_whitespace().map(|x| x == "1" || x.eq_ignore_ascii_case("true")).collect()
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn native_lgbm_model_loads_and_predicts_valid_probs() {
+        let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        path.pop();
+        path.push("models");
+        path.push("ids_lgbm_v2.txt");
+
+        if !path.exists() {
+            return;
+        }
+
+        let booster = NativeLgbmBooster::load_from_file(&path).expect("model should load");
+        assert_eq!(booster.num_class, 11);
+
+        let features = vec![0.0_f64; 77];
+        let probs = booster.predict_proba(&features).expect("predict_proba should succeed");
+        assert_eq!(probs.len(), 11);
+        assert!(probs.iter().all(|p| p.is_finite() && *p >= 0.0 && *p <= 1.0));
+
+        let sum: f64 = probs.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-4, "expected prob sum ~1.0, got {sum}");
+    }
+}

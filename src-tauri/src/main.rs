@@ -344,4 +344,3 @@ fn main() {
         Ok(())
     }).invoke_handler(tauri::generate_handler![run_scan_and_triage, list_audits, export_audit, load_config, save_config, ids_state::get_ids_status, ids_state::score_flow]).run(tauri::generate_context!()).expect("Tauri runtime error");
 }
-

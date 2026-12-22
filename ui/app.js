@@ -201,7 +201,7 @@ async function runFixtureTriage(fixture) {
 
   const badge = res.needs_triage_review ? "REVIEW REQUIRED" : "AUTO-TRIAGED";
   out.textContent =
-    `[${badge}] ${res.flow_id} -> ${res.predicted_label} ` +
+    `[${badge}] ${res.flow_id} [${res.mode}] -> ${res.predicted_label} ` +
     `(P(Bot)=${res.bot_probability.toFixed(2)} vs ${res.bot_threshold.toFixed(2)}, ` +
     `aligned=${res.aligned_feature_count}, imputed=${res.non_finite_imputed})`;
 }
