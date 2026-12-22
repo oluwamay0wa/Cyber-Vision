@@ -19,4 +19,6 @@ reports/
 config.json
 
 # PyCharm
-.idea/
+.idea/models/*.txt
+src-tauri/target/
+**/target/

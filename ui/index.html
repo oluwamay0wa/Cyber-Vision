@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cyber-Vision</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-ring">
+        <img class="brand-logo" src="icon.svg" alt="Cyber-Vision logo" />
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">Cyber-Vision</span>
+        <span class="brand-sub">Security Assistant</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="welcome">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Welcome</span>
+      </button>
+      <button class="nav-btn" data-tab="recon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        <span>Network Check</span>
+      </button>
+      <button class="nav-btn" data-tab="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        <span>Saved Checks</span>
+      </button>
+      <button class="nav-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>AI Settings</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span id="sidebar-provider">Offline Ready</span>
+      </div>
+      <div class="copyright">© 2026 <strong>Oluwamayowa</strong>. All rights reserved.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- WELCOME -->
+    <section id="tab-welcome" class="tab active">
+      <div class="hero">
+        <div class="hero-logo">
+          <img src="icon.svg" alt="Cyber-Vision" />
+        </div>
+        <div class="hero-badge">Private &amp; Local Security Check</div>
+        <h1>See what is exposed on your network in plain English.</h1>
+        <p class="hero-desc">
+          Cyber-Vision checks your computer or home/lab devices for open doors (ports) and explains what matters, without sending scans to public servers unless you choose an AI provider.
+        </p>
+        <div class="hero-actions">
+          <button class="btn primary lg" id="go-check">Start a Network Check</button>
+          <button class="btn lg" id="go-settings">Set Up AI Provider</button>
+        </div>
+      </div>
+
+      <div class="features">
+        <div class="card feature">
+          <div class="feat-num">01</div>
+          <h3>Choose a safe device</h3>
+          <p>Only works on this computer (<code>127.0.0.1</code>) or private home/lab networks. Public websites are blocked automatically.</p>
+        </div>
+        <div class="card feature">
+          <div class="feat-num">02</div>
+          <h3>Get clear guidance</h3>
+          <p>Uses your chosen AI provider (Gemini, Groq, OpenAI, or Anthropic) or instant offline rules to highlight risks.</p>
+        </div>
+        <div class="card feature">
+          <div class="feat-num">03</div>
+          <h3>Keep a clean record</h3>
+          <p>Every check is saved locally on your device so you can compare results or export a shareable report anytime.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- NETWORK CHECK -->
+    <section id="tab-recon" class="tab">
+      <header class="top-header">
+        <div>
+          <h1>Network Check</h1>
+          <p class="subtitle">Enter a local device IP to check for open services and review potential risks.</p>
+        </div>
+        <button class="chip-btn" id="preset-localhost">Check This PC (127.0.0.1)</button>
+      </header>
+
+      <div class="metrics">
+        <div class="card metric">
+          <div class="label">Services Found</div>
+          <div class="val" id="m-ports">0</div>
+        </div>
+        <div class="card metric">
+          <div class="label">Security Status</div>
+          <div class="val" id="m-risk">READY</div>
+        </div>
+        <div class="card metric">
+          <div class="label">Report ID</div>
+          <div class="val" id="m-id">--</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input id="target" type="text" placeholder="Example: 127.0.0.1 or 192.168.1.10" />
+        <button class="btn primary" id="run-scan">Run Check</button>
+        <button class="btn" id="export-btn">Save Report</button>
+      </div>
+
+      <div class="terminal">
+        <div class="term-head">
+          <span class="term-title"><span class="term-dot"></span>Results &amp; Explanation</span>
+          <button class="link-btn" id="clear-log">Clear</button>
+        </div>
+        <pre id="log">Enter a local device address above (or click "Check This PC") and press Run Check.</pre>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="tab-history" class="tab">
+      <header class="top-header">
+        <div>
+          <h1>Saved Checks</h1>
+          <p class="subtitle">Previous checks stored privately on this computer.</p>
+        </div>
+        <button class="btn" id="refresh-history">Refresh</button>
+      </header>
+      <div class="list" id="history-list">
+        <div class="empty">No checks saved yet. Run a Network Check to get started.</div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab">
+      <header class="top-header">
+        <div>
+          <h1>AI Settings</h1>
+          <p class="subtitle">Connect an optional AI provider for deeper explanations, or leave the key empty to stay offline.</p>
+        </div>
+      </header>
+
+      <div class="card form-card">
+        <div class="field">
+          <label for="cfg-provider">AI Provider</label>
+          <select id="cfg-provider">
+            <option value="gemini">Google Gemini</option>
+            <option value="groq">Groq</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfg-model">Model</label>
+          <input id="cfg-model" type="text" placeholder="e.g. gemini-4-hydrogen" />
+          <span class="hint" id="cfg-hint">Default: gemini-4-hydrogen</span>
+        </div>
+
+        <div class="field">
+          <label for="cfg-key">API Key (stored locally on your device)</label>
+          <div class="key-row">
+            <input id="cfg-key" type="password" placeholder="Paste your API key here" />
+            <button class="btn" id="toggle-key" type="button">Show</button>
+          </div>
+          <span class="hint" id="cfg-link">Get a key at aistudio.google.com/app/apikey</span>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn primary" id="save-cfg" type="button">Save Settings</button>
+          <button class="btn ghost" id="clear-cfg" type="button">Use Offline Mode</button>
+          <span class="save-status" id="cfg-status"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

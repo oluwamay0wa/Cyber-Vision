@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "CyberVision",
+  "version": "2.0.0",
+  "identifier": "com.cybervision.sentinel",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "security": {
+      "capabilities": [
+        "default"
+      ]
+    },
+    "windows": [
+      {
+        "label": "main",
+        "title": "Cyber-Vision",
+        "width": 1150,
+        "height": 720
+      }
+    ],
+    "withGlobalTauri": true
+  }
+}

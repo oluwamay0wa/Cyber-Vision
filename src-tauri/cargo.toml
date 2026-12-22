@@ -1,0 +1,28 @@
+[package]
+name = "cyber-vision"
+version = "2.0.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+rusqlite = { version = "0.44", features = ["bundled"] }
+tokio = { version = "1", features = ["process", "rt-multi-thread", "time"] }
+
+[profile.dev]
+opt-level = 0
+debug = 0            # huge disk saver on Windows MSVC (.pdb files get massive)
+split-debuginfo = "off"
+
+[profile.release]
+opt-level = "z"      # smallest binary size
+lto = "thin"         # smaller than fat LTO, lower RAM spike than full LTO
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
